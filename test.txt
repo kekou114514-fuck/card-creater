@@ -1,0 +1,4 @@
+Hello from Cline!
+System check: Windows 11
+Directory: d:\角色卡设置
+Timestamp: 2026/3/4
