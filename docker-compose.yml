@@ -1,0 +1,13 @@
+services:
+  soulforge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    volumes:
+      - .:/app
+      - flutter_pub_cache:/root/.pub-cache
+    command: bash -lc "flutter pub get && flutter analyze"
+
+volumes:
+  flutter_pub_cache:
