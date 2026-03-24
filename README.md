@@ -74,6 +74,32 @@ sudo apt-get install -y ffmpeg
 - 是否安装了 Linux 桌面构建依赖（gtk/clang/cmake/ninja 等）
 - 是否可在终端直接运行 `ffmpeg -version`
 
+### Web 支持说明（网页版本）
+
+项目已按 Web 场景优化 UI（响应式布局），可直接运行在浏览器中：
+
+```bash
+flutter config --enable-web
+flutter create --platforms=web .
+flutter pub get
+flutter run -d chrome
+```
+
+构建静态网页：
+
+```bash
+flutter build web
+```
+
+> 说明：网页端的本地文件系统和本地 FFmpeg 能力受限，小说/漫画流程更适合直接在 Web 使用；视频处理建议在桌面端运行。
+
+当前 UI 已包含网页友好的响应式改造：
+- 宽屏使用左侧导航栏（控制台 / 新建 / 设置）
+- 窄屏自动切换底部导航
+- 在 Web 模式下自动显示能力提示条（视频处理限制说明）
+- 控制台首页包含品牌头部、统计卡片和最近活动时间线
+- 编辑器支持“编辑 / Markdown 预览”切换
+
 ### Docker 支持说明
 
 仓库已提供 `Dockerfile` 和 `docker-compose.yml`，默认用于容器内执行依赖安装与静态检查：
@@ -112,6 +138,54 @@ flutter test
 ```
 
 此外，工作流还启用了并发控制（同一分支重复触发时会取消旧任务），并使用 Flutter 缓存来加速后续执行。
+
+### 网页部署（GitHub Pages）
+
+仓库已新增自动部署工作流：`.github/workflows/deploy-pages.yml`  
+触发方式：
+- `push` 到 `main`
+- 手动触发（`workflow_dispatch`）
+
+工作流会自动执行：
+
+```bash
+flutter config --enable-web
+flutter create --platforms=web .
+flutter pub get
+flutter build web --release
+```
+
+然后将 `build/web` 发布到 GitHub Pages。
+
+首次启用时，你需要在仓库设置中确认：
+- `Settings -> Pages`
+- Source 选择 `GitHub Actions`
+
+### 本地网页构建脚本
+
+已提供一键脚本：
+- PowerShell: `scripts/build_web.ps1`
+- Bash: `scripts/build_web.sh`
+
+使用示例：
+
+```bash
+# Windows PowerShell
+powershell -ExecutionPolicy Bypass -File scripts/build_web.ps1
+
+# macOS / Linux
+bash scripts/build_web.sh
+```
+
+本地预览（可选）：
+
+```bash
+# Windows PowerShell
+powershell -ExecutionPolicy Bypass -File scripts/build_web.ps1 -Serve
+
+# macOS / Linux
+bash scripts/build_web.sh --serve
+```
 
 ### 第二步：初始化 LLM 服务 (调用 API)
 

@@ -1,13 +1,14 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:soulforge/repositories/project_repository.dart';
 import 'package:soulforge/services/llm_service.dart';
 import 'package:soulforge/processors/novel_processor.dart';
+import 'package:universal_io/io.dart';
 
 class EditorScreen extends ConsumerStatefulWidget {
   final String projectId;
@@ -20,6 +21,7 @@ class EditorScreen extends ConsumerStatefulWidget {
 class _EditorScreenState extends ConsumerState<EditorScreen> {
   late final TextEditingController _detailedController;
   late final TextEditingController _summaryController;
+  bool _previewMode = false;
 
   @override
   void initState() {
@@ -129,10 +131,31 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= 1100;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('编辑角色分析 (ID: ${widget.projectId})'),
+        title: const Text('分析编辑器'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(28),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              '项目 ID: ${widget.projectId}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ),
         actions: [
+          IconButton(
+            icon: Icon(_previewMode ? Icons.edit : Icons.visibility),
+            onPressed: () {
+              setState(() {
+                _previewMode = !_previewMode;
+              });
+            },
+            tooltip: _previewMode ? '切换到编辑模式' : '切换到预览模式',
+          ),
           IconButton(
             icon: const Icon(Icons.check),
             onPressed: _generateFinalCard,
@@ -141,41 +164,101 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(8.0),
+        padding: const EdgeInsets.all(12),
+        child: isWide
+            ? Row(
+                children: [
+                  Expanded(
+                    child: _EditorPane(
+                      title: '详细分析 (File A)',
+                      controller: _detailedController,
+                      previewMode: _previewMode,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _EditorPane(
+                      title: '精简总结 (File B)',
+                      controller: _summaryController,
+                      previewMode: _previewMode,
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                children: [
+                  Expanded(
+                    child: _EditorPane(
+                      title: '详细分析 (File A)',
+                      controller: _detailedController,
+                      previewMode: _previewMode,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: _EditorPane(
+                      title: '精简总结 (File B)',
+                      controller: _summaryController,
+                      previewMode: _previewMode,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _EditorPane extends StatelessWidget {
+  final String title;
+  final TextEditingController controller;
+  final bool previewMode;
+
+  const _EditorPane({
+    required this.title,
+    required this.controller,
+    required this.previewMode,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextField(
-                    controller: _detailedController,
-                    maxLines: null,
-                    expands: true,
-                    decoration: const InputDecoration(
-                      labelText: '详细分析 (File A)',
-                      border: InputBorder.none,
+            Row(
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                const Spacer(),
+                if (!previewMode)
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: controller,
+                    builder: (context, value, _) => Text(
+                      '${value.text.length} 字符',
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
-                ),
-              ),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Expanded(
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextField(
-                    controller: _summaryController,
-                    maxLines: null,
-                    expands: true,
-                    decoration: const InputDecoration(
-                      labelText: '精简总结 (File B)',
-                      border: InputBorder.none,
+              child: previewMode
+                  ? (controller.text.trim().isEmpty
+                      ? const Center(child: Text('暂无内容可预览'))
+                      : Markdown(
+                          data: controller.text,
+                          selectable: true,
+                        ))
+                  : TextField(
+                      controller: controller,
+                      maxLines: null,
+                      expands: true,
+                      decoration: const InputDecoration(
+                        hintText: '在此编辑分析内容...',
+                      ),
                     ),
-                  ),
-                ),
-              ),
             ),
           ],
         ),

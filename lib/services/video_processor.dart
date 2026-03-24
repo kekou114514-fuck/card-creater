@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:ffmpeg_kit_flutter/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter/return_code.dart';
 import 'package:flutter/services.dart';
+import 'package:universal_io/io.dart';
 
 /// Handles video processing tasks: extracting subtitles and keyframes.
 class VideoProcessor {

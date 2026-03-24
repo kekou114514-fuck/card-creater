@@ -20,6 +20,7 @@ dependencies:
 
   # Networking & API
   dio: ^5.4.0
+  universal_io: ^2.2.2
 
   # Local Storage & Files
   shared_preferences: ^2.2.0

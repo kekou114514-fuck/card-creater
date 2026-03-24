@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:universal_io/io.dart';
 
 enum LlmErrorType {
   auth,
